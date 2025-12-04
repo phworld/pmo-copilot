@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+  <title>HAIL – PMO Portfolio Copilot</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --hail-bg: #020617;
+      --hail-glass-bg: rgba(15, 23, 42, 0.86);
+      --hail-border: rgba(148, 163, 184, 0.4);
+      --hail-accent: #38bdf8;
+      --hail-accent-soft: rgba(56, 189, 248, 0.25);
+      --hail-accent-2: #22c55e;
+      --hail-danger: #f97373;
+      --hail-warning: #facc15;
+      --hail-text: #e5e7eb;
+      --hail-text-muted: #9ca3af;
+      --hail-radius-xl: 22px;
+      --hail-radius-lg: 16px;
+      --hail-radius-md: 10px;
+      --hail-blur: 24px;
+      --hail-shadow-soft: 0 26px 80px rgba(15, 23, 42, 0.95);
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 20px;
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.2), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(236, 72, 153, 0.2), transparent 55%),
+        radial-gradient(circle at top right, rgba(34, 197, 94, 0.18), transparent 60%),
+        linear-gradient(135deg, #020617, #000000);
+      color: var(--hail-text);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1160px;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at top left, rgba(148, 163, 184, 0.24), transparent 55%) border-box,
+        radial-gradient(circle at bottom right, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98)) padding-box;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: var(--hail-shadow-soft);
+      overflow: hidden;
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      position: relative;
+    }
+
+    /* floating light leaks */
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(32px);
+      opacity: 0.55;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb.orb-blue {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.5), transparent 55%);
+      top: -60px;
+      right: -40px;
+    }
+
+    .orb.orb-pink {
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(236, 72, 153, 0.45), transparent 55%);
+      bottom: -40px;
+      left: -10px;
+    }
+
+    .header {
+      position: relative;
+      z-index: 1;
+      padding: 20px 26px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(circle at bottom right, rgba(236, 72, 153, 0.14), transparent 60%),
+        rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hail-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 23px;
+      background: conic-gradient(
+        from 220deg,
+        #22c55e,
+        #38bdf8,
+        #e879f9,
+        #facc15,
+        #22c55e
+      );
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 0 18px rgba(56, 189, 248, 0.6),
+        0 0 40px rgba(34, 197, 94, 0.4);
+    }
+
+    .hail-logo-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), #020617);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #e5e7eb;
+    }
+
+    .header-title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .app-title {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hail-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+      color: var(--hail-text-muted);
+    }
+
+    .app-subtitle {
+      font-size: 12px;
+      color: var(--hail-text-muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--hail-text-muted);
+    }
+
+    .org-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 250, 252, 0.2);
+      background: radial-gradient(circle at top left, rgba(248, 250, 252, 0.06), transparent 60%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .org-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #0ea5e9;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+    }
+
+    .status-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      color: #bbf7d0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+    }
+
+    .main-content {
+      position: relative;
+      z-index: 1;
+      padding: 22px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Portfolio stats – glass tiles */
+    .portfolio-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card {
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.96));
+      padding: 14px 14px 13px;
+      border-radius: var(--hail-radius-lg);
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      box-shadow: 0 14px 42px rgba(15, 23, 42, 0.95);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--hail-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 650;
+      color: #e5e7eb;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-value span.dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.8);
+    }
+
+    .stat-value.green span.dot {
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+    }
+
+    .stat-value.yellow span.dot {
+      background: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.9);
+    }
+
+    .stat-value.red span.dot {
+      background: #f97373;
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.9);
+    }
+
+    .stat-value.green {
+      color: #bbf7d0;
+    }
+
+    .stat-value.yellow {
+      color: #fef9c3;
+    }
+
+    .stat-value.red {
+      color: #fee2e2;
+    }
+
+    .stat-sublabel {
+      font-size: 11px;
+      color: var(--hail-text-muted);
+    }
+
+    .section-header {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hail-text-muted);
+      padding-bottom: 8px;
+      margin-top: 4px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-header-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-header-title span.icon {
+      font-size: 15px;
+    }
+
+    .pill-tag {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: var(--hail-text-muted);
+    }
+
+    .insights-panel {
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.97));
+      border-radius: var(--hail-radius-lg);
+      border: 1px solid rgba(234, 179, 8, 0.55);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 34px rgba(161, 98, 7, 0.9);
+    }
+
+    .insights-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: #facc15;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .insights-list {
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--hail-text-muted);
+      padding-left: 16px;
+    }
+
+    .insights-list li {
+      margin-bottom: 4px;
+    }
+
+    .insights-list strong {
+      color: #e5e7eb;
+    }
+
+    /* Chat interface */
+    .chat-interface {
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.98));
+      border-radius: var(--hail-radius-xl);
+      padding: 16px 16px 18px;
+      border: 1px solid rgba(51, 65, 85, 0.95);
+      box-shadow: 0 16px 46px rgba(15, 23, 42, 0.96);
+    }
+
+    .chat-header {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chat-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .chat-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-subtitle {
+      font-size: 11px;
+      color: var(--hail-text-muted);
+    }
+
+    .ai-badge {
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--hail-text-muted);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ai-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--hail-accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+    }
+
+    .conversation {
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.99), #020617);
+      border-radius: var(--hail-radius-lg);
+      padding: 14px 14px 12px;
+      max-height: 380px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      border: 1px solid rgba(30, 41, 59, 0.96);
+    }
+
+    .message {
+      margin-bottom: 14px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .message.user {
+      background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.26), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(59, 130, 246, 0.6);
+    }
+
+    .message.assistant {
+      background: radial-gradient(circle at top left, rgba(236, 72, 153, 0.22), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(236, 72, 153, 0.6);
+    }
+
+    .message-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: 0.14em;
+      color: var(--hail-text-muted);
+    }
+
+    .message-text {
+      font-size: 13px;
+      color: var(--hail-text);
+      white-space: pre-wrap;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    #userInput {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: var(--hail-radius-md);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), #020617);
+      color: var(--hail-text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border 0.16s ease-out, box-shadow 0.16s ease-out, background 0.16s;
+    }
+
+    #userInput::placeholder {
+      color: rgba(148, 163, 184, 0.8);
+    }
+
+    #userInput:focus {
+      border-color: var(--hail-accent);
+      box-shadow:
+        0 0 0 1px rgba(56, 189, 248, 0.3),
+        0 0 30px rgba(56, 189, 248, 0.25);
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.99), #020617);
+    }
+
+    #askButton {
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: conic-gradient(
+        from 210deg,
+        #22c55e,
+        #38bdf8,
+        #e879f9,
+        #facc15,
+        #22c55e
+      );
+      color: #020617;
+      box-shadow:
+        0 12px 32px rgba(56, 189, 248, 0.65),
+        0 0 22px rgba(34, 197, 94, 0.75);
+      transition: transform 0.1s ease-out, box-shadow 0.1s ease-out, filter 0.1s;
+      white-space: nowrap;
+    }
+
+    #askButton:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow:
+        0 16px 40px rgba(56, 189, 248, 0.75),
+        0 0 26px rgba(34, 197, 94, 0.8);
+      filter: saturate(1.05);
+    }
+
+    #askButton:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+      filter: grayscale(0.2);
+    }
+
+    .example-questions {
+      margin-top: 12px;
+    }
+
+    .example-label {
+      font-size: 11px;
+      color: var(--hail-text-muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .example-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .example-chip {
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(51, 65, 85, 0.95);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+      color: var(--hail-text-muted);
+    }
+
+    .example-chip:hover {
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.98));
+      color: #e5e7eb;
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.98);
+    }
+
+    .loading {
+      display: none;
+      text-align: left;
+      padding: 8px 2px 4px;
+      color: var(--hail-text-muted);
+      font-style: italic;
+      font-size: 11px;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .error-message {
+      background: rgba(248, 113, 113, 0.12);
+      color: #fecaca;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      display: none;
+      font-size: 11px;
+    }
+
+    .error-message.active {
+      display: block;
+    }
+
+    @keyframes pulseDots {
+      0%,
+      100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    .loading span.dots {
+      display: inline-block;
+      min-width: 1.5em;
+      animation: pulseDots 1.4s infinite;
+    }
+
+    @media (max-width: 900px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .header-right {
+        align-self: stretch;
+        justify-content: space-between;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      .main-content {
+        padding: 16px;
+      }
+
+      .portfolio-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="orb orb-blue"></div>
+    <div class="orb orb-pink"></div>
+
+    <header class="header">
+      <div class="header-left">
+        <div class="hail-logo">
+          <div class="hail-logo-inner">H</div>
+        </div>
+        <div class="header-title-block">
+          <div class="app-title">
+            PMO Portfolio Copilot
+            <span class="hail-tag">HAIL • LIVE</span>
+          </div>
+          <div class="app-subtitle">
+            AI co-pilot for multi-project portfolios – no canned logic, every answer from OpenAI.
+          </div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="org-pill">
+          <span class="org-dot"></span>
+          <span>Sigma HealthCare · Enterprise PMO</span>
+        </div>
+        <div class="status-chip">
+          <span class="status-dot"></span>
+          <span>OpenAI secure · Read-only portfolio coaching</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Portfolio-Level Stats (visual context only, not used for canned answers) -->
+      <div class="portfolio-stats">
+        <div class="stat-card">
+          <div class="stat-label">Portfolio health</div>
+          <div class="stat-value yellow">
+            <span class="dot"></span>
+            Moderate
+          </div>
+          <div class="stat-sublabel">5 Green · 2 Yellow · 1 Red</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total budget</div>
+          <div class="stat-value">
+            <span class="dot"></span>
+            $2.4M
+          </div>
+          <div class="stat-sublabel">93% utilized (illustrative)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Critical risks</div>
+          <div class="stat-value red">
+            <span class="dot"></span>
+            12
+          </div>
+          <div class="stat-sublabel">Across 6 projects (sample)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">PMs needing coaching</div>
+          <div class="stat-value yellow">
+            <span class="dot"></span>
+            3
+          </div>
+          <div class="stat-sublabel">Performance + load mix</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Delayed milestones</div>
+          <div class="stat-value red">
+            <span class="dot"></span>
+            7
+          </div>
+          <div class="stat-sublabel">2+ weeks behind</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Methodology score</div>
+          <div class="stat-value green">
+            <span class="dot"></span>
+            87%
+          </div>
+          <div class="stat-sublabel">PMO framework adherence</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-header-title">
+          <span class="icon">⚡</span>
+          <span>Portfolio context (visual only)</span>
+        </div>
+        <span class="pill-tag">Sample framing · AI answers are live</span>
+      </div>
+
+      <div class="insights-panel">
+        <div class="insights-header">
+          <span>Illustrative portfolio snapshot</span>
+        </div>
+        <ul class="insights-list">
+          <li><strong>Use this panel for narration only.</strong> It is static sample context and does not pre-wire HAIL's answers.</li>
+          <li>When you ask a question, the backend sends your text to OpenAI with a PMO-focused system prompt.</li>
+          <li>There are <strong>no canned, hard-coded responses</strong> in the assistant area – every answer comes from the OpenAI API.</li>
+          <li>For live demos, paste real portfolio notes or project lists into the question box and ask HAIL to reason through them.</li>
+        </ul>
+      </div>
+
+      <!-- Chat Interface -->
+      <div class="chat-interface">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <div class="chat-title-row">
+              <span>HAIL – PMO Portfolio Copilot</span>
+            </div>
+            <div class="chat-subtitle">
+              Ask about prioritization, risks, PM load, or how to brief executives. HAIL will respond with OpenAI-generated reasoning only.
+            </div>
+          </div>
+          <div class="ai-badge">
+            <span class="ai-badge-dot"></span>
+            <span>OpenAI · No canned scripts</span>
+          </div>
+        </div>
+
+        <div class="conversation" id="conversation">
+          <!-- Starts empty so the first assistant message is always from OpenAI -->
+        </div>
+
+        <div class="loading" id="loading">
+          HAIL is analyzing your question with OpenAI<span class="dots">…</span>
+        </div>
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="input-area">
+          <input
+            type="text"
+            id="userInput"
+            placeholder="Ask about your portfolio (e.g., 'Which 3 projects should I focus on this week and why?')"
+            onkeypress="if(event.key==='Enter') askQuestion()"
+          />
+          <button id="askButton" onclick="askQuestion()">Ask HAIL</button>
+        </div>
+
+        <div class="example-questions">
+          <div class="example-label">1-click prompts for demo</div>
+          <div class="example-chips">
+            <span
+              class="example-chip"
+              onclick="setQuestion('Which 3 projects should I focus on this week, and how would you explain that to an executive steering committee?')"
+            >
+              Projects needing attention
+            </span>
+            <span
+              class="example-chip"
+              onclick="setQuestion('Look at my portfolio as a PMO advisor. How would you spot overloaded PMs and recommend a capacity rebalance?')"
+            >
+              PM load & capacity
+            </span>
+            <span
+              class="example-chip"
+              onclick="setQuestion('Act as a PMO coach. Help me frame the top 5 portfolio risks and what I should escalate to executives.')"
+            >
+              Portfolio risk framing
+            </span>
+            <span
+              class="example-chip"
+              onclick="setQuestion('Draft a 60-second executive briefing on overall portfolio health, including risks, opportunities, and where I need decisions.')"
+            >
+              Executive brief
+            </span>
+            <span
+              class="example-chip"
+              onclick="setQuestion('From a PMO methodology standpoint, what signals should I look for that certain projects are drifting from our standards?')"
+            >
+              Methodology & compliance
+            </span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Conversation history is just UX state for the prompt we send to the backend.
+    let conversationHistory = [];
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function setQuestion(question) {
+      document.getElementById("userInput").value = question;
+      document.getElementById("userInput").focus();
+    }
+
+    function addMessage(role, text) {
+      const conversation = document.getElementById("conversation");
+      const messageDiv = document.createElement("div");
+      messageDiv.className = `message ${role}`;
+
+      const label =
+        role === "user" ? "PMO Advisor" : "HAIL – PMO Portfolio Copilot";
+
+      messageDiv.innerHTML = `
+        <div class="message-label">${label}</div>
+        <div class="message-text">${escapeHTML(text)}</div>
+      `;
+
+      conversation.appendChild(messageDiv);
+      conversation.scrollTop = conversation.scrollHeight;
+
+      conversationHistory.push({ role, text });
+    }
+
+    function showError(message) {
+      const errorDiv = document.getElementById("errorMessage");
+      errorDiv.textContent = message;
+      errorDiv.classList.add("active");
+    }
+
+    async function queryAI(question) {
+      // We do NOT hard-code canned responses here.
+      // The backend (/api/ask) uses OpenAI with its own system prompt.
+      const payload = {
+        question,
+        history: conversationHistory
+      };
+
+      const response = await fetch("/api/ask", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+
+      if (!response.ok) {
+        const txt = await response.text();
+        throw new Error("Backend error (" + response.status + "): " + txt);
+      }
+
+      if (!contentType.includes("application/json")) {
+        const txt = await response.text();
+        throw new Error("Expected JSON but got: " + txt.slice(0, 200) + "…");
+      }
+
+      const data = await response.json();
+      if (!data.answer) {
+        throw new Error("No `answer` field in response.");
+      }
+      return data.answer;
+    }
+
+    async function askQuestion() {
+      const userInput = document.getElementById("userInput");
+      const question = userInput.value.trim();
+
+      if (!question) return;
+
+      addMessage("user", question);
+      userInput.value = "";
+
+      document.getElementById("loading").classList.add("active");
+      document.getElementById("askButton").disabled = true;
+      document.getElementById("errorMessage").classList.remove("active");
+
+      try {
+        const answer = await queryAI(question);
+        addMessage("assistant", answer);
+      } catch (error) {
+        console.error("Error:", error);
+        showError(
+          "HAIL couldn’t reach the OpenAI backend. " +
+            "Verify the /api/ask route is running and OPENAI_API_KEY is set on the server. " +
+            "Details: " +
+            error.message
+        );
+      } finally {
+        document.getElementById("loading").classList.remove("active");
+        document.getElementById("askButton").disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
